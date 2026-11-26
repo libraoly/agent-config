@@ -15,10 +15,6 @@ export function isSupportedAgentId(value: string): value is AgentId {
   return (SUPPORTED_AGENT_IDS as readonly string[]).includes(value)
 }
 
-/**
- * Resolve concrete filesystem paths for an agent adapter.
- * Accepts optional `homeDir` / `env` so tests stay completely isolated from real `$HOME`.
- */
 export function resolveAdapter(
   id: AgentId,
   options: AdapterResolveOptions = {},

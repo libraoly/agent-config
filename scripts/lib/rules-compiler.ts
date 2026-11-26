@@ -4,9 +4,6 @@ import type { AgentAdapter, AgentConfigMeta, CompiledRule } from './types.ts'
 
 const FRONTMATTER_RE = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/
 
-/**
- * Strip accidental YAML frontmatter from standalone rule files (`AGENTS.md` / `CLAUDE.md`).
- */
 export function stripYamlFrontmatter(raw: string): { body: string; stripped: boolean } {
   const normalized = raw.replace(/\r\n/g, '\n')
   if (!FRONTMATTER_RE.test(normalized)) {
@@ -59,9 +56,6 @@ function collectRuleSources(
   return candidates
 }
 
-/**
- * Compile hierarchical global rules (`common -> agent -> local`) for each enabled adapter.
- */
 export function compileRules(
   repoRoot: string,
   meta: AgentConfigMeta,

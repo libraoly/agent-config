@@ -120,10 +120,6 @@ function resolveTargetAgents(
   return { enabled: true, targetAgents: validTargets }
 }
 
-/**
- * Scan both custom (`skills/`) and external (`.agents/skills/`) directories,
- * validating frontmatter, detecting name collisions, and applying overrides.
- */
 export function scanSkills(repoRoot: string, meta: AgentConfigMeta): SkillScanResult {
   const warnings: string[] = []
   const errors: string[] = []

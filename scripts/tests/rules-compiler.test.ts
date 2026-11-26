@@ -80,13 +80,11 @@ describe('rules-compiler', () => {
     }
     const adapters = resolveAdapters(testMeta.agents, { homeDir: home })
 
-    // ~20KB -> warn (> 80% of 24000)
     writeFileSync(join(repo, 'rules/common/00-core.md'), 'a'.repeat(20_000))
     const warnResult = compileRules(repo, testMeta, adapters)[0]
     expect(warnResult.errors).toEqual([])
     expect(warnResult.warnings).toHaveLength(1)
 
-    // ~25KB -> error (> 24000)
     writeFileSync(join(repo, 'rules/common/00-core.md'), 'a'.repeat(25_000))
     const errResult = compileRules(repo, testMeta, adapters)[0]
     expect(errResult.errors).toHaveLength(1)

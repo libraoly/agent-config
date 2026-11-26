@@ -107,10 +107,6 @@ export interface RestoreOptions {
   force?: boolean
 }
 
-/**
- * Restore all locked external skills from `skills-lock.json` and install any
- * declarative entries from `meta.external` that are not yet locked.
- */
 export function runExtRestore(
   repoRoot: string,
   meta: AgentConfigMeta,

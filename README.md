@@ -1,168 +1,158 @@
 # agent-config
 
-跨工具、与具体业务项目解耦的个人 AI Agent 全局配置管理仓库，兼容 [Agent Skills](https://agentskills.io/home) 开放标准与 [skills.sh](https://skills.sh/) 社区生态，结构与管理范式参考 [antfu/skills](https://github.com/antfu/skills)。
+A cross-tool, project-decoupled personal AI Agent global configuration repository, compatible with the [Agent Skills](https://agentskills.io/home) open standard and the [skills.sh](https://skills.sh/) community ecosystem, inspired by [antfu/skills](https://github.com/antfu/skills).
 
 > [!IMPORTANT]
-> 本仓库作为个人全局配置的**单一事实源（SSOT）**，将「分级全局规则（`AGENTS.md` / `CLAUDE.md`）+ 自建 Skills + `skill-router` + `skills.sh` 锁文件」统一收口在一个独立的 Git 仓库中，通过安全软链分发到各 Agent 工具的全局目录，不污染任何业务项目仓库，也不强绑定单一 Agent 工具。
+> This repository serves as a single source of truth for personal global configuration, combining layered global rules such as `AGENTS.md` and `CLAUDE.md`, hand-maintained skills, `skill-router`, and a `skills.sh` lockfile in one standalone Git repository. Everything is distributed to each Agent tool's global directory via safe symlinks without polluting project repositories or locking into a single Agent.
 
 ## Installation
 
-> 环境要求：Node `>= 22.20.0`、Git、`pnpm`。
+> Requirements: Node `>= 22.20.0`, Git, `pnpm`.
 
 ```bash
-git clone <your-repo-url> agent-config
+git clone https://github.com/libraoly/agent-config.git
 cd agent-config
 pnpm install
 pnpm setup
 ```
 
-`pnpm setup` 会依次执行三件事：
-1. `ext:restore`：按 [skills-lock.json](skills-lock.json) 与 [meta.ts](meta.ts) 中的 `external` 声明，将第三方社区技能还原到 `.agents/skills/`（git-ignored）；
-2. `sync`：编译三层全局规则至 `dist/rules/`、自动刷新 [catalog.md](skills/skill-router/references/catalog.md)，并以 1-hop 软链安全分发到各启用 Agent 的用户主目录；
-3. `doctor`：校验软链健康度、规则字节预算、阴影冲突文件、锁文件一致性和路由目录新鲜度。
+`pnpm setup` runs three steps in order:
+1. `ext:restore`: Restores third-party community skills into the git-ignored `.agents/skills/` directory according to [skills-lock.json](skills-lock.json) and the `external` declarations in [meta.ts](meta.ts);
+2. `sync`: Compiles the three-layer global rules into `dist/rules/`, refreshes [catalog.md](skills/skill-router/references/catalog.md), and distributes 1-hop symlinks safely into each enabled Agent's home directory;
+3. `doctor`: Checks symlink health, rule byte budgets, shadow rule conflicts, lockfile consistency, and router catalog freshness.
 
 ### Preview & Rollback
 
-```bash
-# 零副作用预览将要生成的规则与软链变更（含非托管文件备份提示）
-pnpm sync --dry-run
+Preview compiled rules and symlink changes without side effects, or safely remove all managed symlinks:
 
-# 安全卸载全部由本仓库托管的全局软链（不触碰其他文件与内置系统技能）
+```bash
+pnpm sync --dry-run
 pnpm unlink
 ```
 
 ## Global Rules
 
-全局规则采用三层叠加编译管线：`rules/common/*.md` → `rules/agents/<agent>.md` → `rules/local/*.md`（可选本机覆盖），最终编译输出至 `dist/rules/<agent>/` 并软链到各工具全局入口。编译器会自动剥离误写的 YAML frontmatter，并对字节上限进行严格校验（例如 Antigravity 单文件 `24,000` 字节上限：80% 预警、100% 阻断）。
+Global rules use a three-layer compilation pipeline: `rules/common/*.md` -> `rules/agents/<agent>.md` -> `rules/local/*.md` for optional machine-local overrides. Compiled files are written to `dist/rules/<agent>/` and symlinked to each tool's global entry point. The compiler strips accidental YAML frontmatter and enforces per-tool byte limits; Antigravity has a `24,000`-byte cap that warns at 80% and fails at 100%.
 
 ### Shared Baseline
 
-> 所有启用 Agent 共享的通用工程基线与技能路由锚点。
+> Common engineering baseline and skill-routing anchor shared across all enabled Agents.
 
 | Rule | Description |
 | :--- | :--- |
-| [00-core.md](rules/common/00-core.md) | 通用沟通语言、代码质量、最小改动原则、验证纪律与高风险操作确认边界 |
-| [10-skill-routing.md](rules/common/10-skill-routing.md) | 跨工具技能优先级约定（项目本地 > 全局自建 > 全局外部）与 `skill-router` 触发锚点 |
+| [00-core.md](rules/common/00-core.md) | Language preference, code quality, minimal diff, self-explanatory output, verification discipline, and confirmation boundaries for destructive actions |
+| [10-skill-routing.md](rules/common/10-skill-routing.md) | Cross-tool skill precedence — project-local > global custom > global external — and `skill-router` activation anchor |
 
 ### Agent-Specific Global Rules
 
-> 针对不同 Agent 运行时特性的专属全局配置。
+> Global preferences tailored to each Agent's runtime behavior.
 
 | Agent | Rule File | Description |
 | :--- | :--- | :--- |
-| Antigravity | [antigravity.md](rules/agents/antigravity.md) | 渐进式披露、Artifacts/Planning 规范与 Subagent/Browser 协作偏好 |
-| Claude Code | [claude-code.md](rules/agents/claude-code.md) | CLI 简洁编辑流、`/skill-name` 显式调用与上下文精简策略 |
-| Codex | [codex.md](rules/agents/codex.md) | 沙箱执行纪律、`$skill-name` 显式调用与确定性验证要求 |
+| Antigravity | [antigravity.md](rules/agents/antigravity.md) | Progressive disclosure, Artifacts/Planning conventions, and Subagent/Browser delegation preferences |
+| Claude Code | [claude-code.md](rules/agents/claude-code.md) | Minimal CLI editing workflow, `/skill-name` explicit invocation, and context hygiene |
+| Codex | [codex.md](rules/agents/codex.md) | Sandbox execution discipline, `$skill-name` explicit invocation, and deterministic verification |
 
 > [!TIP]
-> 如需在单台设备添加私有或临时规则（例如内网代理、公司规范），可放在 `rules/local/common.md` 或 `rules/local/<agent>.md`。该目录默认 git-ignored，详见 [rules/local/README.md](rules/local/README.md)。
+> For machine-specific or private overrides such as internal proxies or local conventions, add `rules/local/common.md` or `rules/local/<agent>.md`. This directory is git-ignored; see [rules/local/README.md](rules/local/README.md).
 
 ## Skills
 
-本仓库同时纳管**自建全局 Skills** 与来自 **skills.sh 生态的第三方社区 Skills**，并由核心调度器统一维护路由索引。
+This repository manages both **hand-maintained custom global skills** and **third-party community skills from skills.sh**, indexed by a central router skill.
 
 ### Hand-maintained Skills
 
-> 自建维护，高度个人化
+> Custom, personal, and committed directly to this repository.
 
-存放在 `skills/` 目录，遵循标准 `SKILL.md` 规范，直接随本仓库提交。
+Stored under `skills/` following the standard `SKILL.md` format.
 
 | Skill | Description |
 | :--- | :--- |
-| [skill-router](skills/skill-router) | 跨工具统一路由 Meta-Skill：优先检查项目本地技能，再按需查阅自动生成的全量索引并加载 1–3 个最匹配的全局技能 |
+| [skill-router](skills/skill-router) | Cross-tool central routing meta-skill: checks project-local skills first, then scans the auto-generated global catalog to load 1-3 highest-signal matching skills |
 
 > [!TIP]
-> 运行 `pnpm new-skill <name>` 可快速生成新的自建 Skill 模板；每次执行 `pnpm sync` 都会扫描所有可用技能，自动更新路由索引 [catalog.md](skills/skill-router/references/catalog.md)（按分类与优先级确定性排序，无时间戳与绝对路径，可安心提交审计）。
+> Run `pnpm new-skill <name>` to scaffold a new custom skill template. Every `pnpm sync` scans all available skills and deterministically regenerates [catalog.md](skills/skill-router/references/catalog.md) sorted by category and priority, with no timestamps or absolute paths, ready for clean `git diff` review.
 
-### External Skills (skills.sh)
+### External Skills
 
-> 声明式清单 + Lockfile 纳管，技能实体不入库
+> Declarative manifest + lockfile management; third-party skill files stay out of Git.
 
-本仓库已内置 `skills`（`vercel-labs/skills`）作为开发依赖，所有社区技能仅保留在本地 git-ignored 的 `.agents/skills/` 中，并通过 [skills-lock.json](skills-lock.json)（v2 Commit + SHA-256 校验）和 [meta.ts](meta.ts) 实现跨设备一键复现：
+This repository includes `skills` from `vercel-labs/skills` as a devDependency. All community skills live in the git-ignored `.agents/skills/` directory and are reproducibly restored across machines via [skills-lock.json](skills-lock.json) with v2 commit and SHA-256 verification alongside [meta.ts](meta.ts):
 
 ```bash
-# 搜索社区技能
 pnpm ext:find <query>
-
-# 安装指定技能到本仓库并自动同步 catalog.md 与全端软链
 pnpm ext:add <owner/repo> --skill <name>
-
-# 若与自建技能同名冲突，可直接重命名别名安装
 pnpm ext:add <owner/repo> --skill <name> --rename <alias>
-
-# 检查或更新已纳管的第三方技能
 pnpm ext:check
 pnpm ext:update
-
-# 移除第三方技能并自动清理各 Agent 全局软链
 pnpm ext:remove <name>
 ```
 
-可在 [meta.ts](meta.ts) 中通过 `external` 声明新设备默认补齐的社区技能包，也可通过 `router.routing` 为第三方技能补充分类（`category`）、触发关键词（`triggers`）与优先级（`priority`），或通过 `skills.overrides` 控制某个技能仅分发给指定 Agent，全程**无需改动第三方技能源码**。
+Declare default community skills for new machines under `external` in [meta.ts](meta.ts), add `category`, `triggers`, and `priority` metadata under `router.routing`, or restrict target Agents under `skills.overrides`—all **without modifying third-party skill source files**.
 
 ## Supported Agents
 
 | Agent | Default | Global Rule Symlink | Global Skills Symlink | Notes |
 | :--- | :---: | :--- | :--- | :--- |
-| **Antigravity** | Enabled | `~/.gemini/config/AGENTS.md` | `~/.gemini/config/skills/<name>` | 全局不读 `~/.agents/skills/`；内置 24KB 单文件校验与阴影文件检查 |
-| **Claude Code** | Enabled | `~/.claude/CLAUDE.md` | `~/.claude/skills/<name>` | 支持 `$CLAUDE_CONFIG_DIR` 环境变量覆盖 |
-| **Codex** | Enabled | `~/.codex/AGENTS.md` | `~/.agents/skills/<name>` | 支持 `$CODEX_HOME`；绝不触碰 `~/.codex/skills/.system/` |
-| **OpenCode** | Built-in | `~/.config/opencode/AGENTS.md` | `~/.config/opencode/skills/<name>` | 在 [meta.ts](meta.ts) 的 `agents` 中加入 `'opencode'` 即可开启 |
-| **Cursor** | Built-in | *(仅同步 Skills)* | `~/.cursor/skills/<name>` | 在 [meta.ts](meta.ts) 的 `agents` 中加入 `'cursor'` 即可开启 |
-| **Gemini CLI** | Built-in | `~/.gemini/GEMINI.md` | `~/.gemini/skills/<name>` | 在 [meta.ts](meta.ts) 的 `agents` 中加入 `'gemini-cli'` 即可开启 |
+| **Antigravity** | Enabled | `~/.gemini/config/AGENTS.md` | `~/.gemini/config/skills/<name>` | Does not read `~/.agents/skills/` globally; includes 24KB limit and shadow-file checks |
+| **Claude Code** | Enabled | `~/.claude/CLAUDE.md` | `~/.claude/skills/<name>` | Supports `$CLAUDE_CONFIG_DIR` override |
+| **Codex** | Enabled | `~/.codex/AGENTS.md` | `~/.agents/skills/<name>` | Supports `$CODEX_HOME`; never touches `~/.codex/skills/.system/` |
+| **OpenCode** | Built-in | `~/.config/opencode/AGENTS.md` | `~/.config/opencode/skills/<name>` | Add `'opencode'` to `agents` in [meta.ts](meta.ts) to enable |
+| **Cursor** | Built-in | *Skills only* | `~/.cursor/skills/<name>` | Add `'cursor'` to `agents` in [meta.ts](meta.ts) to enable |
+| **Gemini CLI** | Built-in | `~/.gemini/GEMINI.md` | `~/.gemini/skills/<name>` | Add `'gemini-cli'` to `agents` in [meta.ts](meta.ts) to enable |
 
 ## Commands
 
 | Command | Description |
 | :--- | :--- |
-| `pnpm setup` | 新设备一键初始化：`ext:restore` → `sync` → `doctor`（支持 `--dry-run` / `--frozen-lockfile` / `--force`） |
-| `pnpm sync` | 编译分级规则、更新 `catalog.md` 并同步全端软链（支持 `--dry-run`） |
-| `pnpm status` | 查看当前启用 Agent、规则字节占用、技能列表与软链健康数 |
-| `pnpm check` | 运行全面体检（同 `pnpm run doctor`；注意 `pnpm doctor` 会调用 pnpm 内置自检） |
-| `pnpm new-skill <name>` | 在 `skills/<name>/SKILL.md` 创建标准自建 Skill 模板 |
-| `pnpm ext:find [query]` | 通过 `skills.sh` 搜索社区技能 |
-| `pnpm ext:add <source> [...]` | 安装社区技能到 `.agents/skills/`、锁定版本并自动 `sync` |
-| `pnpm ext:remove <names...>` | 移除社区技能并自动回收各端陈旧软链 |
-| `pnpm ext:restore` | 按 `skills-lock.json` 与 `meta.ts` 的 `external` 声明还原外部技能 |
-| `pnpm ext:check` / `pnpm ext:update` | 检查或更新社区技能并自动 `sync` |
-| `pnpm unlink` | 安全移除全部由 `dist/state.json` 记录的托管软链 |
-| `pnpm typecheck && pnpm test` | 运行严格 TypeScript 类型检查与 Vitest 测试套件 |
+| `pnpm setup` | One-step machine setup: `ext:restore` -> `sync` -> `doctor`; supports `--dry-run`, `--frozen-lockfile`, and `--force` |
+| `pnpm sync` | Compile layered rules, update `catalog.md`, and sync global symlinks; supports `--dry-run` |
+| `pnpm status` | Show enabled Agents, rule byte usage, discovered skills, and symlink counts |
+| `pnpm check` | Run full health checks as an alias for `pnpm run doctor`; bare `pnpm doctor` runs pnpm's built-in check |
+| `pnpm new-skill <name>` | Scaffold a standard custom skill template at `skills/<name>/SKILL.md` |
+| `pnpm ext:find [query]` | Search community skills via `skills.sh` |
+| `pnpm ext:add <source> [...]` | Install community skills into `.agents/skills/`, update lockfile, and run `sync` |
+| `pnpm ext:remove <names...>` | Remove community skills and prune stale symlinks across Agents |
+| `pnpm ext:restore` | Restore external skills from `skills-lock.json` and `meta.ts` `external` declarations |
+| `pnpm ext:check` / `pnpm ext:update` | Check or update community skills and run `sync` |
+| `pnpm unlink` | Safely remove all managed symlinks tracked in `dist/state.json` |
+| `pnpm typecheck && pnpm test` | Run strict TypeScript typechecking and the Vitest suite |
 
 ## FAQ
 
 ### What Makes This Setup Different?
 
-大多数全局配置方案要么把各工具的规则手写散落在 `~/.claude`、`~/.codex`、`~/.gemini` 各自维护、容易漂移；要么用软链硬覆盖整目录，误删内置技能（如 Codex 的 `~/.codex/skills/.system/`）。本仓库以单一 Git 仓库收口所有规则、技能与锁文件，并通过 `dist/state.json` 精准跟踪托管软链：
-- 遇到非本仓库创建的已有文件时，自动备份为 `<path>.bak.<timestamp>` 而非静默覆盖；
-- 删除或禁用某技能后，仅回收曾由本仓库建立的软链，绝不触碰工具内置或手动安装的兄弟目录；
-- 内置 `pnpm check` 随时检测阴影规则文件（如 `~/.gemini/GEMINI.md`、`~/.codex/AGENTS.override.md`）与字节预算超限。
+Most global setups either scatter handwritten configs across `~/.claude`, `~/.codex`, and `~/.gemini` where they drift out of sync, or symlink entire directories and overwrite built-in skills such as Codex's `~/.codex/skills/.system/`. This repository keeps rules, skills, and lockfiles in one Git repo and tracks every managed symlink in `dist/state.json`:
+- Existing unmanaged files or links are backed up to `<path>.bak.<timestamp>` instead of being silently overwritten;
+- Removing or disabling a skill only prunes symlinks created by this repository, leaving built-in or manually installed sibling directories intact;
+- `pnpm check` flags shadow rule files like `~/.gemini/GEMINI.md` or `~/.codex/AGENTS.override.md` and rule byte-budget violations.
 
-### Global Rules (`AGENTS.md` / `CLAUDE.md`) vs Skills vs `skill-router`
+### Global Rules vs Skills vs `skill-router`
 
-`AGENTS.md` / `CLAUDE.md` 会在每次会话启动时全量注入上下文，最可靠，但也最消耗上下文预算且受限于工具上限（如 Antigravity 的 24KB 限制）；而 Skills 采用按需加载的渐进式披露，可扩展到数十上百个技能而不膨胀上下文，但不同 Agent 在隐式触发时可能出现漏召回。
+`AGENTS.md` and `CLAUDE.md` files are injected at the start of every session—reliable, but expensive on context budget and subject to hard size caps such as Antigravity's 24KB limit. Skills load progressively on demand so you can scale to dozens of workflows without bloating context, though implicit triggering can miss across different Agents.
 
-本方案将两者结合起来：**全局规则只保留高信噪比基线 + 一段极简路由锚点（[10-skill-routing.md](rules/common/10-skill-routing.md)）**，让 Agent 在跨领域或专用工作流场景下主动查阅 [skill-router](skills/skill-router) 及其自动维护的分类索引 [catalog.md](skills/skill-router/references/catalog.md)，再按需加载 1–3 个最匹配的 `SKILL.md`。
+This setup combines both: **global rules hold only a high-signal baseline plus a short routing anchor in [10-skill-routing.md](rules/common/10-skill-routing.md)**, prompting Agents on multi-domain or specialized tasks to inspect [skill-router](skills/skill-router) and its generated [catalog.md](skills/skill-router/references/catalog.md), then load 1-3 matching `SKILL.md` files on demand.
 
 ### Why Lockfile + Symlinks Instead of Vendoring or Project-Level Installs?
 
-- **业务仓库零污染**：所有个人偏好和社区技能均通过用户级软链生效，不会向团队项目提交额外的 `.agents/`、`.claude/` 或 `skills-lock.json`；项目自身的规则与技能始终保持更高优先级。
-- **跨设备可复现**：第三方技能源码不直接拷贝进本仓库，而是由 [skills-lock.json](skills-lock.json) 锁定 Git Commit 与内容 SHA-256，新设备 `pnpm setup` 即可精确还原。
-- **防冲突可审计**：自建与外部技能重名时默认 Fail-Fast 报错（建议 `--rename` 隔离，或显式配置 `conflictPolicy: 'custom-wins'`），`catalog.md` 变更也可直接通过 `git diff` 审计。
+- **Zero project repo noise**: Personal preferences and community skills take effect via user-level symlinks without adding `.agents/`, `.claude/`, or `skills-lock.json` to team repositories; project-level rules and skills always retain higher precedence.
+- **Cross-machine reproducibility**: Third-party skill source files are not copied into Git; [skills-lock.json](skills-lock.json) pins Git commits and SHA-256 hashes so `pnpm setup` reproduces the exact setup on a new machine.
+- **Explicit conflict handling and auditable diffs**: Name collisions between custom and external skills fail fast by default via `--rename` or `conflictPolicy: 'custom-wins'`, and changes to `catalog.md` are deterministic and easy to review in `git diff`.
 
 ## Customize For Yourself
 
-1. Fork 或克隆本仓库后安装依赖：`pnpm install`
-2. 编辑 [meta.ts](meta.ts)：选择需要启用的 `agents`、调整 `router.categories` 或在 `external` 中声明常备 `skills.sh` 技能包
-3. 编辑 `rules/common/` 与 `rules/agents/`，打造适合你自己的通用基线与工具偏好
-4. 使用 `pnpm new-skill <name>` 编写自建全局技能，或使用 `pnpm ext:add <owner/repo> --skill <name>` 接入社区技能
-5. 运行 `pnpm setup` 完成编译、软链分发与健康体检
-6. 在任意业务项目中启动 Antigravity / Claude Code / Codex 验证全局规则与 `skill-router` 生效情况
+1. Fork or clone this repository and install dependencies: `pnpm install`
+2. Edit [meta.ts](meta.ts): pick enabled `agents`, adjust `router.categories`, or declare default `skills.sh` packages under `external`
+3. Edit `rules/common/` and `rules/agents/` to match your engineering baseline and tool preferences
+4. Create custom skills with `pnpm new-skill <name>`, or add community skills with `pnpm ext:add <owner/repo> --skill <name>`
+5. Run `pnpm setup` to compile rules, distribute symlinks, and run health checks
+6. Open Antigravity / Claude Code / Codex in any project directory to verify global rules and `skill-router`
 
 ## References
 
-- [antfu/skills](https://github.com/antfu/skills) — `meta.ts` + CLI 维护范式与 README 结构参考
-- [skills.sh](https://skills.sh/) / [vercel-labs/skills](https://github.com/vercel-labs/skills) — 开放 Agent Skills CLI 与 `skills-lock.json` 生态标准
-- [Agent Skills](https://agentskills.io/home) — 跨工具 `SKILL.md` 开放规范
+- [antfu/skills](https://github.com/antfu/skills) — Inspiration for `meta.ts` + CLI maintenance pattern and README structure
+- [skills.sh](https://skills.sh/) / [vercel-labs/skills](https://github.com/vercel-labs/skills) — Open Agent Skills CLI and `skills-lock.json` ecosystem standard
+- [Agent Skills](https://agentskills.io/home) — Cross-tool `SKILL.md` open specification
 
 ## License
 

@@ -24,8 +24,16 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/libraoly/agent-config.git"
+  },
+  "homepage": "https://github.com/libraoly/agent-config#readme",
+  "bugs": {
+    "url": "https://github.com/libraoly/agent-config/issues"
+  },
   "keywords": [],
-  "author": "",
+  "author": "libraoly",
   "license": "ISC",
   "devEngines": {
     "packageManager": {

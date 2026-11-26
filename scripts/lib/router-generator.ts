@@ -12,9 +12,6 @@ function formatSourceLabel(skill: DiscoveredSkill): string {
   return 'external'
 }
 
-/**
- * Render a deterministic, timestamp-free routing catalog for `skill-router`.
- */
 export function renderRouterCatalog(
   skills: readonly DiscoveredSkill[],
   meta: AgentConfigMeta,

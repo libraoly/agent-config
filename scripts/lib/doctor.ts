@@ -22,7 +22,6 @@ export function runDoctor(
   const compiledRules = compileRules(repoRoot, meta, adapters, { dryRun: true })
   const scanResult = scanSkills(repoRoot, meta)
 
-  // 1. Rules compilation & size budget checks
   for (const rule of compiledRules) {
     for (const err of rule.errors) {
       checks.push({
@@ -48,7 +47,6 @@ export function runDoctor(
     }
   }
 
-  // 2. Shadow rule files check
   for (const adapter of adapters) {
     for (const shadowPath of adapter.shadowRulePaths) {
       if (existsSync(shadowPath)) {
@@ -62,7 +60,6 @@ export function runDoctor(
     }
   }
 
-  // 3. Skill scanning & frontmatter validation
   for (const err of scanResult.errors) {
     checks.push({
       id: 'skill-scan:error',
@@ -85,7 +82,6 @@ export function runDoctor(
     })
   }
 
-  // 4. skills-lock.json vs .agents/skills/ consistency
   const extDir = join(repoRoot, meta.skills.externalDir)
   const lockedNames = Object.keys(scanResult.lock.skills)
   for (const name of lockedNames) {
@@ -115,7 +111,6 @@ export function runDoctor(
     }
   }
 
-  // 5. Router catalog freshness check
   if (scanResult.errors.length === 0) {
     if (isRouterCatalogFresh(repoRoot, scanResult.skills, meta)) {
       checks.push({
@@ -133,7 +128,6 @@ export function runDoctor(
     }
   }
 
-  // 6. Symlink integrity checks
   const desiredLinks = buildDesiredLinks(adapters, compiledRules, scanResult.skills)
   let brokenLinks = 0
   for (const link of desiredLinks) {

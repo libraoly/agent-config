@@ -128,10 +128,6 @@ function nextBackupPath(targetPath: string, timestamp: string): string {
   return `${base}-${counter}`
 }
 
-/**
- * Safely apply desired symlinks, backing up unmanaged targets and pruning only
- * symlinks previously recorded in `dist/state.json`.
- */
 export function applyLinks(
   repoRoot: string,
   desiredLinks: readonly DesiredLink[],
@@ -202,7 +198,6 @@ export function applyLinks(
     }
   }
 
-  // Prune stale links only if they are still managed symlinks pointing to their recorded target
   for (const [prevPath, prevRecord] of Object.entries(prevState.links)) {
     if (desiredByPath.has(prevPath)) continue
     const currentTarget = resolveSymlinkTarget(prevPath)
@@ -227,9 +222,6 @@ export function applyLinks(
   return { actions, statePath, state: nextState }
 }
 
-/**
- * Safely unlink all symlinks currently managed in `dist/state.json`.
- */
 export function unlinkManaged(
   repoRoot: string,
   options: { dryRun?: boolean } = {},

@@ -42,7 +42,6 @@ describe('linker', () => {
     mkdirSync(skillB, { recursive: true })
     writeFileSync(ruleTarget, '# Rules')
 
-    // Pre-existing unmanaged file & unmanaged sibling directory (.system)
     const codexRuleLink = join(home, '.codex/AGENTS.md')
     const systemSkillDir = join(home, '.codex/skills/.system')
     mkdirSync(join(home, '.codex'), { recursive: true })
@@ -59,7 +58,6 @@ describe('linker', () => {
       { kind: 'skill', agentId: 'codex', name: 'beta', linkPath: linkB, targetPath: skillB },
     ]
 
-    // Dry-run must leave filesystem untouched
     const dryRes = applyLinks(repo, initialLinks, { dryRun: true })
     expect(dryRes.actions.find((a) => a.linkPath === codexRuleLink)?.action).toBe(
       'backed-up-and-linked',
@@ -67,7 +65,6 @@ describe('linker', () => {
     expect(lstatSync(codexRuleLink).isSymbolicLink()).toBe(false)
     expect(existsSync(linkA)).toBe(false)
 
-    // Real run
     const fixedNow = new Date(2026, 10, 26, 22, 10, 0)
     const run1 = applyLinks(repo, initialLinks, { now: fixedNow })
     expect(run1.actions.find((a) => a.linkPath === codexRuleLink)?.action).toBe(
@@ -78,18 +75,15 @@ describe('linker', () => {
     expect(readlinkSync(codexRuleLink)).toBe(ruleTarget)
     expect(readlinkSync(linkA)).toBe(skillA)
 
-    // Idempotent second run
     const run2 = applyLinks(repo, initialLinks)
     expect(run2.actions.every((a) => a.action === 'unchanged')).toBe(true)
 
-    // Remove beta from desired links -> only beta symlink is pruned
     const reducedLinks = initialLinks.filter((l) => l.name !== 'beta')
     const run3 = applyLinks(repo, reducedLinks)
     expect(run3.actions.find((a) => a.linkPath === linkB)?.action).toBe('pruned')
     expect(existsSync(linkB)).toBe(false)
     expect(existsSync(join(systemSkillDir, 'keep.txt'))).toBe(true)
 
-    // Unlink all managed symlinks
     const unlinked = unlinkManaged(repo)
     expect(unlinked.actions.filter((a) => a.action === 'pruned')).toHaveLength(2)
     expect(existsSync(codexRuleLink)).toBe(false)
