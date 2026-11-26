@@ -1,0 +1,45 @@
+{
+  "name": "agent-config",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cross-tool, project-decoupled personal Agent global configuration management",
+  "type": "module",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "setup": "node scripts/cli.ts setup",
+    "sync": "node scripts/cli.ts sync",
+    "status": "node scripts/cli.ts status",
+    "check": "node scripts/cli.ts doctor",
+    "doctor": "node scripts/cli.ts doctor",
+    "unlink": "node scripts/cli.ts unlink",
+    "new-skill": "node scripts/cli.ts new-skill",
+    "ext:find": "skills find",
+    "ext:add": "node scripts/cli.ts ext add",
+    "ext:remove": "node scripts/cli.ts ext remove",
+    "ext:restore": "node scripts/cli.ts ext restore",
+    "ext:check": "node scripts/cli.ts ext check",
+    "ext:update": "node scripts/cli.ts ext update",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.21.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.21.0",
+  "devDependencies": {
+    "@types/node": "^26.6.10",
+    "skills": "^1.9.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}
