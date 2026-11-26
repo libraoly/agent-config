@@ -1,4 +1,4 @@
-# agent-config
+# Project Guideline: agent-config
 
 ## Scope
 

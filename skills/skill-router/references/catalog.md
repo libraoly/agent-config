@@ -2,7 +2,7 @@
 
 # Global Skills Catalog
 
-- **Routable Skills**: 2 (custom: 0, external: 2)
+- **Routable Skills**: 3 (custom: 1, external: 2)
 - **Enabled Agents**: antigravity, claude-code, codex
 - **Precedence**: Project-local skills > Global custom skills > Global external (`skills.sh`) skills
 
@@ -12,5 +12,6 @@
 
 | Skill | Source | Triggers | Agents | Description |
 | :--- | :--- | :--- | :--- | :--- |
+| `agents-md` | custom | `AGENTS.md`, `project guideline`, `workspace guideline`, `package guideline` | all | Create, audit, refactor, or layer AGENTS.md files for single-repo projects and monorepos (workspace root and sub-packages). Use whenever the user asks to create or initialize AGENTS.md, write repository guidelines for AI coding agents, trim or improve an existing AGENTS.md, or set up root and per-package AGENTS.md files in a monorepo. |
 | `find-skills` | skills.sh (vercel-labs/skills) | `find skill`, `discover`, `skills.sh` | all | Helps users discover and install agent skills when they ask questions like "how do I do X", "find a skill for X", "is there a skill that can...", or express interest in extending capabilities. This skill should be used when the user is looking for functionality that might exist as an installable skill. |
 | `skill-creator` | skills.sh (anthropics/skills) | `create skill`, `SKILL.md`, `eval`, `benchmark` | all | Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an existing skill, run evals to test a skill, benchmark skill performance with variance analysis, or optimize a skill's description for better triggering accuracy. |

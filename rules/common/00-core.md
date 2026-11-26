@@ -1,6 +1,5 @@
 # Global Engineering Baseline
 
-- **Project Precedence**: Workspace and project-level rules such as `AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`, and `.codex/` always take precedence over this global baseline.
 - **Communication**: Match the user's language, defaulting to concise Chinese for Chinese prompts. State verified facts, file paths, and command results directly; mark assumptions explicitly.
 - **Code Quality & Minimal Diff**: Keep changes scoped to the request. Avoid duplicating logic, preserve existing unrelated comments/docstrings, and follow the repository's existing conventions.
 - **Self-Explanatory**: Make code, documentation, UI copy, commit messages, and replies self-explanatory through clear naming and direct phrasing. Avoid comments, redundant explanations, and parenthetical asides unless a non-obvious special case requires them.

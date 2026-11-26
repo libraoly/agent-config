@@ -33,6 +33,11 @@ export const meta: AgentConfigMeta = {
       { id: 'general', title: 'General & External', description: '未显式归类的社区或通用技能' },
     ],
     routing: {
+      'agents-md': {
+        category: 'workflow',
+        triggers: ['AGENTS.md', 'project guideline', 'workspace guideline', 'package guideline'],
+        priority: 10,
+      },
       'find-skills': {
         category: 'workflow',
         triggers: ['find skill', 'discover', 'skills.sh'],
