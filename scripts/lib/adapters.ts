@@ -2,6 +2,15 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { AdapterResolveOptions, AgentAdapter, AgentId } from './types.ts'
 
+export const CANONICAL_SKILLS_TILDE_DIR = '~/.agents/skills'
+export const L2_ENTRY_FILE = 'GUIDE.md'
+
+export function resolveCanonicalSkillsDir(options: AdapterResolveOptions = {}): string {
+  const env = options.env ?? process.env
+  const home = options.homeDir ?? env.HOME ?? homedir()
+  return join(home, '.agents/skills')
+}
+
 export const SUPPORTED_AGENT_IDS: readonly AgentId[] = [
   'antigravity',
   'claude-code',

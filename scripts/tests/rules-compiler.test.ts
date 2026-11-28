@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -29,7 +29,7 @@ describe('rules-compiler', () => {
     expect(res.body).toBe('# Rule Body\nHello')
   })
 
-  it('compiles common -> agent -> local/common -> local/agent in deterministic order without absolute paths', () => {
+  it('compiles common -> agent -> local/common -> local/agent in deterministic order without writing to disk', () => {
     const repo = makeTempDir('ac-rules-repo-')
     const home = makeTempDir('ac-rules-home-')
 
@@ -47,6 +47,8 @@ describe('rules-compiler', () => {
     const compiled = compileRules(repo, baseMeta, adapters)
 
     const codex = compiled.find((c) => c.agentId === 'codex')!
+    expect(codex.outputPath).toBe(join(home, '.codex/AGENTS.md'))
+    expect(existsSync(codex.outputPath)).toBe(false)
     expect(codex.errors).toEqual([])
     expect(codex.warnings).toHaveLength(1)
     expect(codex.warnings[0]).toContain('02-second.md')
@@ -64,9 +66,6 @@ describe('rules-compiler', () => {
     expect(idx4).toBeLessThan(idx5)
     expect(codex.content).not.toContain(repo)
     expect(codex.content).not.toContain(home)
-
-    const diskContent = readFileSync(codex.outputPath, 'utf-8')
-    expect(diskContent).toBe(codex.content)
   })
 
   it('warns at 80% budget and errors over 24,000 bytes for Antigravity', () => {
@@ -89,5 +88,31 @@ describe('rules-compiler', () => {
     const errResult = compileRules(repo, testMeta, adapters)[0]
     expect(errResult.errors).toHaveLength(1)
     expect(errResult.errors[0]).toContain('24000-byte limit')
+  })
+
+  it('omits skillRuleFiles when skills.enabled is false and includes them when true', () => {
+    const repo = makeTempDir('ac-skill-rule-repo-')
+    const home = makeTempDir('ac-skill-rule-home-')
+    mkdirSync(join(repo, 'rules/common'), { recursive: true })
+    writeFileSync(join(repo, 'rules/common/00-core.md'), '# Core Baseline')
+    writeFileSync(join(repo, 'rules/common/10-skill-routing.md'), '# Skill Routing')
+
+    const adapters = resolveAdapters(['codex'], { homeDir: home })
+
+    const disabledMeta: AgentConfigMeta = {
+      ...baseMeta,
+      skills: { ...baseMeta.skills, enabled: false },
+    }
+    const disabled = compileRules(repo, disabledMeta, adapters)[0]
+    expect(disabled.content).toContain('# Core Baseline')
+    expect(disabled.content).not.toContain('# Skill Routing')
+
+    const enabledMeta: AgentConfigMeta = {
+      ...baseMeta,
+      skills: { ...baseMeta.skills, enabled: true },
+    }
+    const enabled = compileRules(repo, enabledMeta, adapters)[0]
+    expect(enabled.content).toContain('# Core Baseline')
+    expect(enabled.content).toContain('# Skill Routing')
   })
 })

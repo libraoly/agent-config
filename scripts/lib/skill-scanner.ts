@@ -1,11 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import { isSupportedAgentId } from './adapters.ts'
 import type {
   AgentConfigMeta,
   AgentId,
   DiscoveredSkill,
+  SkillExposure,
   SkillOrigin,
   SkillScanResult,
   SkillsLockFile,
@@ -86,6 +87,54 @@ function listSkillDirs(baseDir: string): string[] {
     .filter((entry) => (entry.isDirectory() || entry.isSymbolicLink()) && !entry.name.startsWith('.'))
     .map((entry) => entry.name)
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+}
+
+function listLeafDocs(skillDir: string): string[] {
+  const refsDir = join(skillDir, 'references')
+  if (!existsSync(refsDir)) return []
+
+  const docs: string[] = []
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) continue
+      const fullPath = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        walk(fullPath)
+      } else if ((entry.isFile() || entry.isSymbolicLink()) && entry.name.endsWith('.md')) {
+        docs.push(relative(skillDir, fullPath).replace(/\\/g, '/'))
+      }
+    }
+  }
+  walk(refsDir)
+  return docs.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+}
+
+function resolveSkillExposure(
+  skillName: string,
+  meta: AgentConfigMeta,
+  errors: string[],
+): SkillExposure {
+  const override = meta.skills.overrides[skillName]
+  if (skillName === meta.router.skillName) {
+    if (override?.exposure === 'routed') {
+      errors.push(
+        `Router skill "${skillName}" cannot use exposure "routed"; it must be linked directly to agent skill directories.`,
+      )
+    }
+    return 'direct'
+  }
+
+  if (override?.exposure !== undefined) {
+    if (override.exposure !== 'routed' && override.exposure !== 'direct') {
+      errors.push(
+        `Override for skill "${skillName}" has invalid exposure "${String(override.exposure)}"; expected "routed" or "direct".`,
+      )
+      return meta.skills.defaultExposure
+    }
+    return override.exposure
+  }
+
+  return meta.skills.defaultExposure
 }
 
 function resolveTargetAgents(
@@ -185,6 +234,7 @@ export function scanSkills(repoRoot: string, meta: AgentConfigMeta): SkillScanRe
       }
 
       const { enabled, targetAgents } = resolveTargetAgents(skillName, meta, errors)
+      const exposure = resolveSkillExposure(skillName, meta, errors)
       const lockEntry = origin === 'external' ? lock.skills[skillName] : undefined
       if (origin === 'external' && !lockEntry) {
         warnings.push(
@@ -199,7 +249,9 @@ export function scanSkills(repoRoot: string, meta: AgentConfigMeta): SkillScanRe
         origin,
         description: parsed.description,
         enabled,
+        exposure,
         targetAgents,
+        leafDocs: listLeafDocs(dirPath),
         lockEntry,
       })
     }

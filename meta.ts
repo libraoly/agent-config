@@ -8,13 +8,19 @@ export const meta: AgentConfigMeta = {
     agentsDir: 'rules/agents',
     localDir: 'rules/local',
     warnBudgetRatio: 0.8,
+    skillRuleFiles: ['10-skill-routing.md'],
   },
 
   skills: {
+    enabled: false,
     customDir: 'skills',
     externalDir: '.agents/skills',
     conflictPolicy: 'error',
-    overrides: {},
+    defaultExposure: 'routed',
+    overrides: {
+      'find-skills': { exposure: 'direct' },
+      'skill-creator': { exposure: 'direct' },
+    },
   },
 
   external: [
@@ -37,16 +43,7 @@ export const meta: AgentConfigMeta = {
         category: 'workflow',
         triggers: ['AGENTS.md', 'project guideline', 'workspace guideline', 'package guideline'],
         priority: 10,
-      },
-      'find-skills': {
-        category: 'workflow',
-        triggers: ['find skill', 'discover', 'skills.sh'],
-        priority: 10,
-      },
-      'skill-creator': {
-        category: 'workflow',
-        triggers: ['create skill', 'SKILL.md', 'eval', 'benchmark'],
-        priority: 10,
+        summary: 'Create, audit, refactor, or layer AGENTS.md files for single-repo projects and monorepos.',
       },
     },
   },

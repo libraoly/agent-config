@@ -2,7 +2,7 @@
   "name": "agent-config",
   "version": "1.0.0",
   "private": true,
-  "description": "Cross-tool, project-decoupled personal Agent global configuration management",
+  "description": "Cross-tool personal AI Agent global config with copied layered rules, L1/L2 skill-router bundles in ~/.agents/skills/, and skills.sh lockfile sync",
   "type": "module",
   "engines": {
     "node": ">=22.20.0"

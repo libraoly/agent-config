@@ -21,15 +21,23 @@ afterEach(() => {
 })
 
 describe('skill-scanner', () => {
-  it('scans custom and external skills, enriches from lockfile, and applies overrides', () => {
+  it('scans custom and external skills, resolves exposure and leaf docs, and applies overrides', () => {
     const repo = makeTempRepo()
-    mkdirSync(join(repo, 'skills/my-workflow'), { recursive: true })
+    mkdirSync(join(repo, 'skills/skill-router'), { recursive: true })
+    mkdirSync(join(repo, 'skills/my-workflow/references/nested'), { recursive: true })
     mkdirSync(join(repo, '.agents/skills/vue-best'), { recursive: true })
 
+    writeFileSync(
+      join(repo, 'skills/skill-router/SKILL.md'),
+      '---\nname: skill-router\ndescription: Router skill\n---\n',
+    )
     writeFileSync(
       join(repo, 'skills/my-workflow/SKILL.md'),
       '---\nname: my-workflow\ndescription: Custom workflow skill\n---\n\n# Body\n',
     )
+    writeFileSync(join(repo, 'skills/my-workflow/references/guide.md'), '# Guide\n')
+    writeFileSync(join(repo, 'skills/my-workflow/references/nested/extra.md'), '# Extra\n')
+    writeFileSync(join(repo, 'skills/my-workflow/references/ignore.txt'), 'ignored')
     writeFileSync(
       join(repo, '.agents/skills/vue-best/SKILL.md'),
       '---\nname: vue-best\ndescription: External vue skill\n---\n\n# Vue\n',
@@ -54,6 +62,7 @@ describe('skill-scanner', () => {
         ...baseMeta.skills,
         overrides: {
           'my-workflow': { agents: ['claude-code'] },
+          'vue-best': { exposure: 'direct' },
         },
       },
     }
@@ -61,16 +70,46 @@ describe('skill-scanner', () => {
     const res = scanSkills(repo, testMeta)
     expect(res.errors).toEqual([])
     expect(res.warnings).toEqual([])
-    expect(res.skills).toHaveLength(2)
+    expect(res.skills).toHaveLength(3)
+
+    const router = res.skills.find((s) => s.name === 'skill-router')!
+    expect(router.exposure).toBe('direct')
 
     const custom = res.skills.find((s) => s.name === 'my-workflow')!
     expect(custom.origin).toBe('custom')
+    expect(custom.exposure).toBe('routed')
+    expect(custom.leafDocs).toEqual(['references/guide.md', 'references/nested/extra.md'])
     expect(custom.targetAgents).toEqual(['claude-code'])
 
     const ext = res.skills.find((s) => s.name === 'vue-best')!
     expect(ext.origin).toBe('external')
+    expect(ext.exposure).toBe('direct')
+    expect(ext.leafDocs).toEqual([])
     expect(ext.lockEntry?.source).toBe('vuejs/skills')
     expect(ext.targetAgents).toEqual(['antigravity', 'claude-code', 'codex'])
+  })
+
+  it('rejects setting the router skill exposure to routed', () => {
+    const repo = makeTempRepo()
+    mkdirSync(join(repo, 'skills/skill-router'), { recursive: true })
+    writeFileSync(
+      join(repo, 'skills/skill-router/SKILL.md'),
+      '---\nname: skill-router\ndescription: Router skill\n---\n',
+    )
+
+    const testMeta: AgentConfigMeta = {
+      ...baseMeta,
+      skills: {
+        ...baseMeta.skills,
+        overrides: {
+          'skill-router': { exposure: 'routed' },
+        },
+      },
+    }
+
+    const res = scanSkills(repo, testMeta)
+    expect(res.errors).toHaveLength(1)
+    expect(res.errors[0]).toContain('cannot use exposure "routed"')
   })
 
   it('reports invalid SKILL.md frontmatter and missing descriptions', () => {

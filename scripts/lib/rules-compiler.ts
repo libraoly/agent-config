@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { basename, join, relative } from 'node:path'
 import type { AgentAdapter, AgentConfigMeta, CompiledRule } from './types.ts'
 
 const FRONTMATTER_RE = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/
@@ -36,7 +36,14 @@ function collectRuleSources(
 ): string[] {
   const candidates: string[] = []
   const commonDir = join(repoRoot, meta.rules.commonDir)
-  candidates.push(...listMarkdownFiles(commonDir))
+  const excludedSkillRules =
+    meta.skills.enabled === false && meta.rules.skillRuleFiles?.length
+      ? new Set(meta.rules.skillRuleFiles)
+      : null
+  for (const filePath of listMarkdownFiles(commonDir)) {
+    if (excludedSkillRules?.has(basename(filePath))) continue
+    candidates.push(filePath)
+  }
 
   const agentFile = join(repoRoot, meta.rules.agentsDir, `${agentId}.md`)
   if (existsSync(agentFile)) {
@@ -60,7 +67,6 @@ export function compileRules(
   repoRoot: string,
   meta: AgentConfigMeta,
   adapters: readonly AgentAdapter[],
-  options: { dryRun?: boolean } = {},
 ): CompiledRule[] {
   const results: CompiledRule[] = []
 
@@ -113,16 +119,10 @@ export function compileRules(
       }
     }
 
-    const outputPath = join(repoRoot, 'dist/rules', adapter.id, adapter.ruleFileName)
-    if (!options.dryRun && errors.length === 0) {
-      mkdirSync(join(repoRoot, 'dist/rules', adapter.id), { recursive: true })
-      writeFileSync(outputPath, content, 'utf-8')
-    }
-
     results.push({
       agentId: adapter.id,
       ruleFileName: adapter.ruleFileName,
-      outputPath,
+      outputPath: adapter.rulePath,
       content,
       bytes,
       approxTokens,

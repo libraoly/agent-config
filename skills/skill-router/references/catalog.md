@@ -2,16 +2,16 @@
 
 # Global Skills Catalog
 
-- **Routable Skills**: 3 (custom: 1, external: 2)
+- **Routable L2 Skills**: 1 (custom: 1, external: 0)
 - **Enabled Agents**: antigravity, claude-code, codex
-- **Precedence**: Project-local skills > Global custom skills > Global external (`skills.sh`) skills
+- **L2 Bundle Location**: `../l2/<name>/GUIDE.md` (bundled inside `skill-router`; entry renamed from `SKILL.md` to `GUIDE.md` to avoid recursive L1 discovery)
+- **Routing Budget**: Lock at most **1 primary L2 skill** (`GUIDE.md`) + **1–2 auxiliary leaf docs** (`references/*.md`) before execution.
+- **Precedence**: Project-local skills > Direct global skills > Routed L2 skills (custom > external)
 
 ## Workflow & Engineering
 
 通用开发流、PR/Review、规划与排障
 
-| Skill | Source | Triggers | Agents | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| `agents-md` | custom | `AGENTS.md`, `project guideline`, `workspace guideline`, `package guideline` | all | Create, audit, refactor, or layer AGENTS.md files for single-repo projects and monorepos (workspace root and sub-packages). Use whenever the user asks to create or initialize AGENTS.md, write repository guidelines for AI coding agents, trim or improve an existing AGENTS.md, or set up root and per-package AGENTS.md files in a monorepo. |
-| `find-skills` | skills.sh (vercel-labs/skills) | `find skill`, `discover`, `skills.sh` | all | Helps users discover and install agent skills when they ask questions like "how do I do X", "find a skill for X", "is there a skill that can...", or express interest in extending capabilities. This skill should be used when the user is looking for functionality that might exist as an installable skill. |
-| `skill-creator` | skills.sh (anthropics/skills) | `create skill`, `SKILL.md`, `eval`, `benchmark` | all | Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an existing skill, run evals to test a skill, benchmark skill performance with variance analysis, or optimize a skill's description for better triggering accuracy. |
+| Skill | Triggers | Agents | Summary | Entry (`GUIDE.md`) | Leaf Docs |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `agents-md` | `AGENTS.md`, `project guideline`, `workspace guideline`, `package guideline` | all | Create, audit, refactor, or layer AGENTS.md files for single-repo projects and monorepos. | `../l2/agents-md/GUIDE.md` | `references/templates.md` |

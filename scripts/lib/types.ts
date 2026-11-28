@@ -27,8 +27,11 @@ export interface ExternalSkillDeclaration {
   rename?: Record<string, string>
 }
 
+export type SkillExposure = 'routed' | 'direct'
+
 export interface SkillOverride {
   enabled?: boolean
+  exposure?: SkillExposure
   agents?: AgentId[]
 }
 
@@ -42,6 +45,7 @@ export interface RouterRuleOverride {
   category?: string
   triggers?: string[]
   priority?: number
+  summary?: string
 }
 
 export interface AgentConfigMeta {
@@ -51,11 +55,14 @@ export interface AgentConfigMeta {
     agentsDir: string
     localDir: string
     warnBudgetRatio: number
+    skillRuleFiles?: string[]
   }
   skills: {
+    enabled?: boolean
     customDir: string
     externalDir: string
     conflictPolicy: 'error' | 'custom-wins'
+    defaultExposure: SkillExposure
     overrides: Record<string, SkillOverride>
   }
   external: ExternalSkillDeclaration[]
@@ -95,7 +102,9 @@ export interface DiscoveredSkill {
   origin: SkillOrigin
   description: string
   enabled: boolean
+  exposure: SkillExposure
   targetAgents: AgentId[]
+  leafDocs: string[]
   lockEntry?: SkillsLockEntry
 }
 
@@ -135,9 +144,45 @@ export interface ManagedLinkRecord {
   targetPath: string
 }
 
+export interface DesiredFile {
+  kind: 'rule'
+  agentId: AgentId
+  name: string
+  filePath: string
+  content: string
+}
+
+export interface ManagedFileRecord {
+  kind: 'rule'
+  agentId: AgentId
+  name: string
+  sha256: string
+}
+
+export interface SkillBundleFile {
+  content: Buffer
+  mode: number
+}
+
+export interface DesiredDir {
+  kind: 'skill-bundle'
+  name: string
+  dirPath: string
+  files: Map<string, SkillBundleFile>
+  sha256: string
+}
+
+export interface ManagedDirRecord {
+  kind: 'skill-bundle'
+  name: string
+  sha256: string
+}
+
 export interface SyncState {
   version: number
   links: Record<string, ManagedLinkRecord>
+  files: Record<string, ManagedFileRecord>
+  dirs: Record<string, ManagedDirRecord>
 }
 
 export type LinkActionType =
@@ -145,6 +190,7 @@ export type LinkActionType =
   | 'updated'
   | 'unchanged'
   | 'backed-up-and-linked'
+  | 'backed-up-and-written'
   | 'pruned'
 
 export interface LinkAction {

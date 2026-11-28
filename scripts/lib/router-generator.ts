@@ -1,15 +1,26 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { L2_ENTRY_FILE } from './adapters.ts'
 import type { AgentConfigMeta, DiscoveredSkill, RouterCategory } from './types.ts'
 
 function escapeCell(value: string): string {
   return value.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim()
 }
 
-function formatSourceLabel(skill: DiscoveredSkill): string {
-  if (skill.origin === 'custom') return 'custom'
-  if (skill.lockEntry?.source) return `skills.sh (${skill.lockEntry.source})`
-  return 'external'
+export function condenseSummary(text: string, maxLen = 140): string {
+  const normalized = text.replace(/\s+/g, ' ').trim()
+  if (normalized.length <= maxLen) return normalized
+
+  const sentenceMatch = /^(.+?[。！？]|.+?\.(?=\s|$)|.+?[!?](?=\s|$))/.exec(normalized)
+  if (sentenceMatch && sentenceMatch[1].trim().length > 0 && sentenceMatch[1].trim().length <= maxLen) {
+    return sentenceMatch[1].trim()
+  }
+
+  const cutoff = Math.max(0, maxLen - 3)
+  const slice = normalized.slice(0, cutoff)
+  const lastSpace = slice.lastIndexOf(' ')
+  const trimmed = (lastSpace > cutoff * 0.5 ? slice.slice(0, lastSpace) : slice).trimEnd()
+  return `${trimmed}...`
 }
 
 export function renderRouterCatalog(
@@ -17,7 +28,7 @@ export function renderRouterCatalog(
   meta: AgentConfigMeta,
 ): string {
   const routable = skills.filter(
-    (skill) => skill.enabled && skill.name !== meta.router.skillName,
+    (skill) => skill.enabled && skill.name !== meta.router.skillName && skill.exposure === 'routed',
   )
 
   const customCount = routable.filter((s) => s.origin === 'custom').length
@@ -52,19 +63,22 @@ export function renderRouterCatalog(
     '',
     '# Global Skills Catalog',
     '',
-    `- **Routable Skills**: ${routable.length} (custom: ${customCount}, external: ${externalCount})`,
+    `- **Routable L2 Skills**: ${routable.length} (custom: ${customCount}, external: ${externalCount})`,
     `- **Enabled Agents**: ${meta.agents.join(', ')}`,
-    '- **Precedence**: Project-local skills > Global custom skills > Global external (`skills.sh`) skills',
+    `- **L2 Bundle Location**: \`../l2/<name>/${L2_ENTRY_FILE}\` (bundled inside \`skill-router\`; entry renamed from \`SKILL.md\` to \`${L2_ENTRY_FILE}\` to avoid recursive L1 discovery)`,
+    `- **Routing Budget**: Lock at most **1 primary L2 skill** (\`${L2_ENTRY_FILE}\`) + **1–2 auxiliary leaf docs** (\`references/*.md\`) before execution.`,
+    '- **Precedence**: Project-local skills > Direct global skills > Routed L2 skills (custom > external)',
     '',
   ]
 
   if (routable.length === 0) {
     lines.push(
-      '> No routable global skills are currently installed besides `skill-router`.',
+      '> No routed L2 skills are currently bundled inside `skill-router`.',
       '>',
+      '> - Skills configured with `exposure: \'direct\'` are linked directly into agent L1 skill directories.',
       '> - Create a custom skill: `pnpm new-skill <name>`',
       '> - Install a community skill from skills.sh: `pnpm ext:add <owner/repo> --skill <name>`',
-      '> - Then run `pnpm sync` to update this catalog.',
+      '> - Then run `pnpm sync` to update this catalog and rebuild `~/.agents/skills/`.',
       '',
     )
     return lines.join('\n')
@@ -82,8 +96,8 @@ export function renderRouterCatalog(
     })
 
     lines.push(`## ${cat.title}`, '', cat.description, '')
-    lines.push('| Skill | Source | Triggers | Agents | Description |')
-    lines.push('| :--- | :--- | :--- | :--- | :--- |')
+    lines.push(`| Skill | Triggers | Agents | Summary | Entry (\`${L2_ENTRY_FILE}\`) | Leaf Docs |`)
+    lines.push('| :--- | :--- | :--- | :--- | :--- | :--- |')
 
     for (const skill of items) {
       const routing = meta.router.routing[skill.name]
@@ -95,8 +109,14 @@ export function renderRouterCatalog(
         skill.targetAgents.length === meta.agents.length
           ? 'all'
           : skill.targetAgents.join(', ')
+      const summary = escapeCell(routing?.summary ?? condenseSummary(skill.description))
+      const entryPath = `../l2/${escapeCell(skill.name)}/${L2_ENTRY_FILE}`
+      const leafDocs =
+        skill.leafDocs.length > 0
+          ? skill.leafDocs.map((doc) => `\`${escapeCell(doc)}\``).join(', ')
+          : '-'
       lines.push(
-        `| \`${escapeCell(skill.name)}\` | ${escapeCell(formatSourceLabel(skill))} | ${triggers} | ${escapeCell(agents)} | ${escapeCell(skill.description)} |`,
+        `| \`${escapeCell(skill.name)}\` | ${triggers} | ${escapeCell(agents)} | ${summary} | \`${entryPath}\` | ${leafDocs} |`,
       )
     }
 
