@@ -55,7 +55,6 @@ export interface AgentConfigMeta {
     agentsDir: string
     localDir: string
     warnBudgetRatio: number
-    skillRuleFiles?: string[]
   }
   skills: {
     enabled?: boolean

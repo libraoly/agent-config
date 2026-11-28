@@ -2,7 +2,7 @@
   "name": "agent-config",
   "version": "1.0.0",
   "private": true,
-  "description": "Cross-tool personal AI Agent global config with copied layered rules, L1/L2 skill-router bundles in ~/.agents/skills/, and skills.sh lockfile sync",
+  "description": "Cross-tool personal AI Agent global config: copied layered rules and optional L1/L2 skill-router bundles in ~/.agents/skills/ with skills.sh lockfile sync",
   "type": "module",
   "engines": {
     "node": ">=22.20.0"
@@ -32,9 +32,18 @@
   "bugs": {
     "url": "https://github.com/libraoly/agent-config/issues"
   },
-  "keywords": [],
+  "keywords": [
+    "ai-agent",
+    "agents-md",
+    "agent-skills",
+    "skills-sh",
+    "claude-code",
+    "codex",
+    "antigravity",
+    "dotfiles"
+  ],
   "author": "libraoly",
-  "license": "ISC",
+  "license": "MIT",
   "devEngines": {
     "packageManager": {
       "name": "pnpm",

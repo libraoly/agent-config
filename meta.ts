@@ -8,7 +8,6 @@ export const meta: AgentConfigMeta = {
     agentsDir: 'rules/agents',
     localDir: 'rules/local',
     warnBudgetRatio: 0.8,
-    skillRuleFiles: ['10-skill-routing.md'],
   },
 
   skills: {

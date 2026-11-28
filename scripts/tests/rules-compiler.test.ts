@@ -89,30 +89,4 @@ describe('rules-compiler', () => {
     expect(errResult.errors).toHaveLength(1)
     expect(errResult.errors[0]).toContain('24000-byte limit')
   })
-
-  it('omits skillRuleFiles when skills.enabled is false and includes them when true', () => {
-    const repo = makeTempDir('ac-skill-rule-repo-')
-    const home = makeTempDir('ac-skill-rule-home-')
-    mkdirSync(join(repo, 'rules/common'), { recursive: true })
-    writeFileSync(join(repo, 'rules/common/00-core.md'), '# Core Baseline')
-    writeFileSync(join(repo, 'rules/common/10-skill-routing.md'), '# Skill Routing')
-
-    const adapters = resolveAdapters(['codex'], { homeDir: home })
-
-    const disabledMeta: AgentConfigMeta = {
-      ...baseMeta,
-      skills: { ...baseMeta.skills, enabled: false },
-    }
-    const disabled = compileRules(repo, disabledMeta, adapters)[0]
-    expect(disabled.content).toContain('# Core Baseline')
-    expect(disabled.content).not.toContain('# Skill Routing')
-
-    const enabledMeta: AgentConfigMeta = {
-      ...baseMeta,
-      skills: { ...baseMeta.skills, enabled: true },
-    }
-    const enabled = compileRules(repo, enabledMeta, adapters)[0]
-    expect(enabled.content).toContain('# Core Baseline')
-    expect(enabled.content).toContain('# Skill Routing')
-  })
 })

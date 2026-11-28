@@ -232,7 +232,6 @@ describe('end-to-end sync and doctor', () => {
     mkdirSync(join(repo, 'skills/skill-router'), { recursive: true })
 
     writeFileSync(join(repo, 'rules/common/00-core.md'), '# Core')
-    writeFileSync(join(repo, 'rules/common/10-skill-routing.md'), '# Skill Routing')
     writeFileSync(join(repo, 'rules/agents/codex.md'), '# Codex')
     writeFileSync(
       join(repo, 'skills/skill-router/SKILL.md'),
@@ -262,7 +261,7 @@ describe('end-to-end sync and doctor', () => {
     })
     expect(existsSync(join(canonicalSkillsDir, 'skill-router/SKILL.md'))).toBe(true)
     expect(existsSync(join(home, '.gemini/config/skills/skill-router'))).toBe(true)
-    expect(readFileSync(join(home, '.codex/AGENTS.md'), 'utf-8')).toContain('# Skill Routing')
+    expect(readFileSync(join(home, '.codex/AGENTS.md'), 'utf-8')).toContain('# Codex')
 
     const disabledMeta: AgentConfigMeta = {
       ...enabledMeta,
@@ -281,7 +280,7 @@ describe('end-to-end sync and doctor', () => {
     const codexRule = join(home, '.codex/AGENTS.md')
     expect(lstatSync(codexRule).isSymbolicLink()).toBe(false)
     expect(lstatSync(codexRule).isFile()).toBe(true)
-    expect(readFileSync(codexRule, 'utf-8')).not.toContain('# Skill Routing')
+    expect(readFileSync(codexRule, 'utf-8')).toContain('# Codex')
 
     const report = runDoctor(repo, disabledMeta, { homeDir: home })
     expect(report.ok).toBe(true)
