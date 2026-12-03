@@ -64,8 +64,26 @@ describe('rules-compiler', () => {
     expect(idx2).toBeLessThan(idx3)
     expect(idx3).toBeLessThan(idx4)
     expect(idx4).toBeLessThan(idx5)
+    expect(codex.content).not.toContain('<!--')
     expect(codex.content).not.toContain(repo)
     expect(codex.content).not.toContain(home)
+  })
+
+  it('merges adjacent list sections without extra blank lines or HTML comments', () => {
+    const repo = makeTempDir('ac-list-repo-')
+    const home = makeTempDir('ac-list-home-')
+
+    mkdirSync(join(repo, 'rules/common'), { recursive: true })
+    mkdirSync(join(repo, 'rules/agents'), { recursive: true })
+
+    writeFileSync(join(repo, 'rules/common/00-core.md'), '# Global Engineering Baseline\n\n- **One**: A\n')
+    writeFileSync(join(repo, 'rules/agents/antigravity.md'), '- **Two**: B\n')
+
+    const adapters = resolveAdapters(['antigravity'], { homeDir: home })
+    const compiled = compileRules(repo, baseMeta, adapters)[0]
+
+    expect(compiled.content).toBe('# Global Engineering Baseline\n\n- **One**: A\n- **Two**: B\n')
+    expect(compiled.content).not.toContain('<!--')
   })
 
   it('warns at 80% budget and errors over 24,000 bytes for Antigravity', () => {

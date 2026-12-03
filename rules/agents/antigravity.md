@@ -1,5 +1,3 @@
-# Antigravity Global Preferences
-
 - **Progressive Disclosure**: Keep `SKILL.md` reads targeted and load `references/` files only when required by the task.
 - **Artifacts & Planning**: For multi-step architecture changes or reviews, organize structured plans and verification summaries cleanly without duplicating large outputs inline.
 - **Delegation**: Use specialized subagents like research or browser only when the task genuinely benefits from isolated context or live UI interaction.
